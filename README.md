@@ -24,6 +24,15 @@ research-exec  Phase 3  Gate B  ──invokes──▶  verified-audit
 
 `research-exec` doesn't copy audit logic — its Gate B **invokes** `verified-audit`. That's why they ship together: one source of truth, no drift. You can also run `verified-audit` completely standalone.
 
+## Usage walkthrough
+
+1. **Start**: say *"run the research flow — task: add an `/export` endpoint to the API server"*. (Chinese works too:「走 research 流程：…」— skills are read by the model, so you can converse in any language.)
+2. Claude scans the project, compares approaches (one of which must be "minimal / do nothing"), writes `research.md`, and **pastes its full text** into the chat for your review.
+3. You reply "freeze" (or request changes first). Claude stamps the file `✅ Reviewed & frozen <date>`. The Goal and acceptance criteria are now locked.
+4. **Open a new session** and say *"execute research.md"*. The fresh session verifies the stamp and the anchors (commit hash / md5), then implements from the file alone — that's the handoff test: if a clean context can't build from the file, the file was inadequate and gets backfilled first.
+5. Exit gates: **Gate A** runs every acceptance criterion for real and pastes the actual output; items marked `[human]` come to you as explicit questions (never silently skipped). **Gate B** runs `verified-audit` over every touched file.
+6. On green, Claude deletes `research.md` by default — it's a handoff file, not documentation. Say so explicitly if you want it kept or committed.
+
 ## Install
 
 Claude Code loads skills from `~/.claude/skills/`. Copy both skill directories there:
