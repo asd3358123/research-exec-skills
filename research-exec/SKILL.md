@@ -1,96 +1,96 @@
 ---
 name: research-exec
-description: research → execution 兩階段開發流程：Phase 1 掃專案產出 research.md（Goal + 驗收條件，審過即凍結），Phase 2 開新 session 憑 research.md 改代碼到驗收全綠，出口雙 gate（驗收 living proof + verified-audit 掃改動範圍）。當用戶說「走 research 流程」「兩階段開發」「先研究再動手」「產 research.md」時調用；已有 research.md 要開工時說「照 research.md 執行」直接進 Phase 2。僅在用戶明確要求時觸發——日常「幫我改 X / 修 X」不要自動跳這個重流程；純查資料寫研究報告不走這個（那不是 code 開發）。
+description: Two-phase research → execution development flow. Phase 1 scans the project and produces research.md (Goal + acceptance criteria, frozen once reviewed); Phase 2 is a fresh session that implements from research.md alone until acceptance goes green; exit through two gates (living-proof acceptance + a verified-audit over the changed scope). Invoke when the user says "run the research flow", "two-phase dev", "research first, then build", or "write a research.md"; when a research.md already exists and the user says "execute research.md", enter Phase 2 directly. Only trigger on an explicit request — an everyday "fix X / change X" must NOT auto-escalate into this heavyweight flow; pure information-research reports are not this skill (this is for code changes).
 ---
 
-# Research-Exec（兩階段開發）
+# Research-Exec (two-phase development)
 
-把「計畫」變成**可交接、可驗收、改不了口**的檔案。三個承重機制：**凍結**（Goal 與驗收條件定案後不准偷改）、**範圍鎖**（動到清單外的檔案 = 研究不完整的信號）、**交接測試**（Phase 2 換新 session，research.md 是唯一交接物——新 context 讀著做不下去，就是文件不合格）。
+Turn "the plan" into a file that is **handoff-able, acceptance-checked, and can't move the goalposts**. Three load-bearing mechanisms: **freeze** (once the Goal and acceptance criteria are signed off, no quiet edits), **scope-lock** (touching a file outside the list = a signal the research was incomplete), and the **handoff test** (Phase 2 runs in a fresh session with research.md as the *only* handoff artifact — if a clean context can't proceed from the file, the file is inadequate).
 
-貫穿全程一條鐵律：**承重狀態必須落在 research.md 裡，不能只活在對話裡**（審核標記、範例資產實體、環境前置都是它的實例）。
+One iron rule runs through the whole flow: **load-bearing state must live in research.md, never only in the conversation** (the review stamp, embedded example assets, and environment preconditions are all instances of it).
 
-## 何時用 / 何時不用
+## When to use / when not to
 
-**用**：跨多檔案的功能開發 / 重構，值得先研究再動手的中大型改動。
+**Use**: multi-file feature work or refactors — mid-to-large changes worth researching before touching code.
 
-**不用**：
-- 小改動 / one-shot 修改 → 直接做
-- 排查 bug → 用你的 debug 流程，不套這個
-- 只要計畫、不落檔不執行 → 內建 Plan Mode
-- 需求模糊到連方向都沒有 → 先把方向對齊清楚（有 grilling 類的對齊 skill 就用），再回來走本流程
-- 無人值守 / CI 環境——本流程含人工審批點，跑不完
+**Don't use**:
+- Small changes / one-shot edits → just do them
+- Bug hunting → use your debugging flow, not this
+- Plan only, no file, no execution → built-in Plan Mode
+- Requirements too vague to even pick a direction → align with the user first (use a grilling/alignment skill if you have one), then come back
+- Unattended / CI environments — this flow contains human-approval points and cannot complete without them
 
 ---
 
 ## Phase 1 — Research
 
-1. **需求確認**。有歧義 → 先跟用戶把歧義問清楚收斂（有對齊 / grilling 類 skill 就用）。完成條件：Goal 能一句話寫出且只有一種解讀。
-2. **掃專案**。相關檔案、相依關係、現況怎麼運作。完成條件：產出檔案範圍清單（含將新建的檔案，標「(新)」），每個檔案一句「為什麼會動它」。
-3. **方案對比**。至少 2 個方案，**其中一案必須是「最小做法 / 不做」**——防止拿稻草人湊數。完成條件：每個方案都有「為何選 / 為何棄」，棄案理由具體（不是「較複雜」三個字了事）。
-4. **寫 research.md**（模板見下，放 repo 根目錄；已有別的任務佔用時改名 `research-<任務slug>.md`）。完成條件：除 Deviation Log 外每個欄位非空；驗收條件**逐條是可跑的指令 + 預期輸出**，沒有「正常運作」「適當處理」這種模糊詞；計畫引用到的資產（範例文本、fixture、設定值）嵌**實體內容**或釘死路徑——只給名字＝沒交接。
-5. **貼全文 → 交用戶審**。先把剛寫好的 research.md **全文貼進對話**（貼檔案實際內容，不是摘要——用戶凍結的是檔案本身，尤其它落在遠端機器 / 用戶沒盯著的 repo 時，看摘要等於盲簽），再請用戶確認要不要凍結。用戶點頭 → **Goal 與驗收條件凍結**（再改需用戶點頭）；檔案範圍是**鎖**不是凍結（Phase 2 可經回補程序擴充）。完成條件：貼出全文並拿到用戶明確同意後，在 research.md 檔頭寫入審核行 `✅ 已審核凍結 <日期>`，並告知用戶：「開新 session 說『照 <檔名> 執行』進 Phase 2」。沒有審核行不准進 Phase 2。
+1. **Confirm the requirement.** Ambiguous → resolve the ambiguity with the user first (use an alignment/grilling skill if available). Completion criterion: the Goal can be written in one sentence with only one possible reading.
+2. **Scan the project.** Relevant files, dependencies, how things currently work. Completion criterion: a file-scope list (including files to be *created*, marked "(new)"), with one sentence per file on *why it will be touched*.
+3. **Compare approaches.** At least 2 options, and **one of them must be "the minimal approach / do nothing"** — prevents strawman comparisons. Completion criterion: every option has a concrete "why chosen / why rejected" (not just "too complex").
+4. **Write research.md** (template below; put it at the repo root; if another task already owns that name, use `research-<task-slug>.md`). Completion criteria: every field non-empty except the Deviation Log; every acceptance criterion is **a runnable command + expected output** — no vague words like "works correctly" or "handled properly"; every asset the plan references (example texts, fixtures, config values) is embedded **verbatim** or pinned to an exact path — a name alone is not a handoff.
+5. **Paste the full text → user review.** Paste the freshly written research.md **in full into the conversation** (the actual file content, not a summary — the user is freezing the file itself; when it lives on a remote machine or a repo they aren't watching, reviewing a summary is signing blind). Then ask whether to freeze. On approval → **Goal and acceptance criteria freeze** (changing them later requires the user's sign-off); the file scope is a **lock**, not a freeze (Phase 2 may extend it through the backfill procedure). Completion criterion: full text pasted, explicit approval received, then write the review stamp `✅ Reviewed & frozen <date>` into the file header, and tell the user: "open a new session and say 'execute <filename>' to enter Phase 2." No stamp, no Phase 2.
 
-### research.md 模板
+### research.md template
 
 ```markdown
-# Research: <任務名>
-<日期> | <repo> | <branch> @ <commit hash 或 md5 快照，見錨點規則>
-✅ 已審核凍結 <日期>（步驟 5 用戶點頭後才寫入這行）
+# Research: <task name>
+<date> | <repo> | <branch> @ <commit hash or md5 snapshot — see anchor rules>
+✅ Reviewed & frozen <date>  (written only after user sign-off in step 5)
 
-## Goal（凍結）
-一句話目標。
+## Goal (frozen)
+One-sentence goal.
 
-## 驗收條件（凍結）
-- [ ] `<可跑的指令>` → <預期輸出>
-- [ ] [人工] <只有用戶能驗的項（視覺過目、外部帳號操作），Phase 1 就標出來>
+## Acceptance criteria (frozen)
+- [ ] `<runnable command>` → <expected output>
+- [ ] [human] <items only the user can verify (visual review, external accounts) — mark them in Phase 1>
 - [ ] ...
 
-## 環境前置
-跑驗收條件前要準備什麼：依賴怎麼裝、服務怎麼起、需要哪些 secrets / 要不要走跳板機。
+## Environment preconditions
+What must be in place before the acceptance commands can run: how to install deps, how to start services, which secrets, whether a jump host is needed.
 
-## 現況與相依
-相關檔案怎麼運作、誰依賴誰、要注意的既有行為。
+## Current state & dependencies
+How the relevant files work, who depends on whom, existing behavior to respect.
 
-## 方案對比
-| 方案 | 摘要 | 為何選/棄 |
+## Approaches compared
+| Option | Summary | Why chosen/rejected |
 |---|---|---|
 
-## 實作計畫
-有序步驟。
+## Implementation plan
+Ordered steps.
 
-## 檔案範圍（鎖）
-- `path/to/file` — 為什麼會動它
-- `path/to/new_file` (新) — 為什麼要新建
+## File scope (lock)
+- `path/to/file` — why it will be touched
+- `path/to/new_file` (new) — why it will be created
 
 ## Deviation Log
-（Phase 2 追加；每行：日期 | 偏離/拍板了什麼 | 為什麼）
+(Appended during Phase 2; one line each: date | what deviated / what was decided ad hoc | why)
 ```
 
-**錨點規則**：git 目錄錨 commit hash，且錨定時 working tree 必須乾淨——不乾淨或非 git 目錄，改錨範圍鎖內各檔 md5 快照（取純 hash：macOS `md5 -q` / Linux `md5sum` 取 hash 欄），註明基準機器。多 repo / 多機器的任務：每個目錄各一行錨點。
+**Anchor rules**: for a git directory, anchor to the commit hash — and the working tree must be clean at anchoring time; if dirty, or the directory isn't git at all, anchor instead to md5 snapshots of every file in the scope-lock list (bare hashes: macOS `md5 -q` / Linux `md5sum`, hash column only), noting the baseline machine. Multi-repo / multi-machine tasks: one anchor line per directory.
 
-## Phase 2 — Execution（新 session）
+## Phase 2 — Execution (fresh session)
 
-**交接測試**：research.md 是唯一交接物，不准回頭翻 Phase 1 的對話。先驗檔頭有無 `✅ 已審核凍結` 行——沒有 → 停，向用戶確認這份是否審過。讀完無法開工（缺關鍵資訊）→ 這是 research.md 不合格：記 Deviation Log、回補研究、更新檔案後再繼續。
+**Handoff test**: research.md is the only handoff artifact — do not go back and read the Phase 1 conversation. First check the header for the `✅ Reviewed & frozen` stamp — missing → stop and ask the user whether this file was actually reviewed. If you finish reading and cannot start work (key information missing) → that means research.md is inadequate: record it in the Deviation Log, backfill the research, update the file, then continue.
 
-開工前先比對錨點與現場實況（commit vs HEAD，或各檔 md5 vs 基準機器現值）：有漂移 → 先確認「現況與相依」「檔案範圍」還成立，失效處記 Deviation Log 並回補。
+Before touching anything, compare the anchors against reality (commit vs HEAD, or per-file md5 vs the baseline machine's current values): any drift → first re-verify that "Current state & dependencies" and "File scope" still hold; record what broke in the Deviation Log and backfill.
 
-照實作計畫改代碼、跑驗收條件、修到全綠。過程中三條紀律：
+Implement per the plan, run the acceptance criteria, fix until all green. Three disciplines throughout:
 
-- **凍結**：Goal 與驗收條件不准改。驗收過不了不是改驗收的理由；認為條件本身定錯 → 停下、明說理由、用戶點頭才改，並記 Deviation Log。
-- **範圍鎖**：要動或新建清單外的檔案 → 停。回補該部分研究、更新「檔案範圍」+ Deviation Log，然後才動。不准順手改了再說。衍生檔（lockfile、generated code）隨主檔變更不算違規、不必列清單。**並行任務共用檔**：改的檔若同時落在另一個在途 research.md 的範圍內，改完把新錨點（md5 / commit）補進那份的 Deviation Log——否則對方開工比對會把你的改動誤判成漂移而停下回補。
-- **Deviation Log**：任何偏離 research.md 的決策，以及 research.md 沒規定、執行中自行拍板的決策，都一行記在檔尾——不要另開檔案記，交接物只有一份。
+- **Freeze**: the Goal and acceptance criteria must not change. Failing acceptance is not a reason to edit acceptance; if you believe a criterion itself is wrong → stop, state why, change it only after the user agrees, and record it in the Deviation Log.
+- **Scope-lock**: about to touch or create a file outside the list → stop. Backfill the research for that part, update "File scope" + the Deviation Log, *then* act. No "I'll just quickly change it". Derived files (lockfiles, generated code) that change as a consequence of in-scope edits are not violations and don't need listing. **Parallel tasks sharing files**: if a file you changed also sits inside another in-flight research.md's scope, write the new anchor (md5 / commit) into *that* file's Deviation Log when you're done — otherwise its session will misread your change as drift at startup and stall on backfill.
+- **Deviation Log**: every decision that deviates from research.md, and every call you made that research.md didn't specify, goes in one line at the end of the file — never in a separate file; there is exactly one handoff artifact.
 
-## Phase 3 — 雙 gate 出口
+## Phase 3 — two exit gates
 
-兩個 gate 驗的東西不同，不能互相替代：
+The two gates verify different things and cannot substitute for each other:
 
-- **Gate A（達成 Goal）**：驗收條件逐條**真實執行**，實際輸出貼在回報訊息裡（research.md 只勾 checkbox——凍結指條件文本，勾選不算改動）——living proof，不是 dry-run、不是「應該會過」。`[人工]` 項的「執行」＝**當場用 AskUserQuestion 向用戶發問並拿到答覆**——寫出過目步驟然後靜默等待不算交棒，算卡死。完成條件：每條驗收條件都有真實執行輸出（`[人工]` 項＝用戶的明確答覆）且符合預期。
-- **Gate B（沒引入新問題）**：跑 `/verified-audit`（本 pack 的另一個 skill），scope ＝ 最終檔案範圍清單（含 Phase 2 回補後的），不依賴 git diff 語義。完成條件：scope 內 findings 清零，或已用 AskUserQuestion 交用戶裁決**並拿到決定**——只列出來不算裁決。
+- **Gate A (Goal achieved)**: run every acceptance criterion **for real** and paste the actual output into your report message (research.md only gets its checkboxes ticked — the freeze covers the criteria's text; ticking isn't an edit). Living proof — not a dry-run, not "it should pass". For `[human]` items, "execution" means **asking the user on the spot via AskUserQuestion and getting their answer** — writing out review steps and then silently waiting is not a handoff, it's a stall. Completion criterion: every acceptance item has real execution output (`[human]` items = the user's explicit answer) matching expectations.
+- **Gate B (nothing new broken)**: run `/verified-audit` (the other skill in this pack), scope = the final file-scope list (including Phase 2 backfills), independent of git-diff semantics. Completion criterion: zero findings in scope, or the findings were put to the user via AskUserQuestion **and their decision received** — merely listing them is not adjudication.
 
-**Gate 重跑規則**：任一 gate 之後改了代碼（例如修 Gate B 的 finding）→ 受影響的驗收條件與 Gate B 重跑——兩個 gate 的證據都不得早於最後一次代碼改動。
+**Gate re-run rule**: if code changes after either gate (e.g. fixing a Gate B finding) → re-run the affected acceptance criteria and Gate B — neither gate's evidence may predate the last code change.
 
-## 收尾
+## Wrap-up
 
-- 雙 gate 全綠後**刪除 research.md**（預設）——它是交接檔不是文檔，任務完成即失效，留著只會讓 repo 永遠多一份研究。刪除前 Deviation Log 若非空，值得沉澱的條目先寫進你的筆記 / 知識庫，再刪。多副本工作區（rsync / scp 同步的本地↔遠端）要**每個副本都刪**——只刪一邊，下次同步就復活（實案：某輪刪了遠端副本，下一輪 rsync 又把本地副本推回去復活了）。
-- 用戶明說要留或 commit 才保留。
-- 值得留全程實錄的大工程 → 歸檔進你的知識庫（有 runbook 類 skill 就用）。
+- After both gates are green, **delete research.md** (the default) — it's a handoff file, not documentation; it expires the moment the task completes, and keeping it just leaves a permanent stray research file in the repo. Before deleting, if the Deviation Log is non-empty, sink the entries worth keeping into your notes / knowledge base, then delete. Multi-copy workspaces (local↔remote synced via rsync / scp): delete **every copy** — delete just one side and the next sync resurrects it (real case: one round deleted the remote copy, the next round's rsync pushed the local copy right back).
+- Keep or commit it only if the user explicitly says so.
+- For large efforts worth a full retrospective → archive one into your knowledge base (use a runbook-writer-style skill if you have one).
