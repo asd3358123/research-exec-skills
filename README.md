@@ -1,3 +1,5 @@
+English | [简体中文](README.zh-CN.md)
+
 # research-exec-skills
 
 A two-skill pack for [Claude Code](https://docs.claude.com/en/docs/claude-code) that turns "vibe-coding a feature" into a **plan → execute → verify** flow where the plan is a *frozen handoff file* and every finding at the exit is *adversarially verified*.
