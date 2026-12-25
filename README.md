@@ -2,9 +2,9 @@ English | [简体中文](README.zh-CN.md)
 
 # research-exec-skills
 
-A two-skill pack for [Claude Code](https://docs.claude.com/en/docs/claude-code) that turns "vibe-coding a feature" into a **plan → execute → verify** flow where the plan is a *frozen handoff file* and every finding at the exit is *adversarially verified*.
+Skills for [Claude Code](https://docs.claude.com/en/docs/claude-code) that turn "vibe-coding a feature" into a **plan → execute → verify** flow where the plan is a *frozen handoff file* and every finding at the exit is *adversarially verified*.
 
-The two skills are designed to work together, but each is usable on its own.
+There are two skills: `research-exec`, which lives here, and `verified-audit`, which lives in [its own repo](https://github.com/asd3358123/verified-audit) along with its benchmark. They are designed to work together, but each is usable on its own.
 
 ## The skills
 
@@ -15,8 +15,8 @@ Turns a plan into a **handoff-able, acceptance-checked, can't-move-the-goalposts
 - **Phase 2 · Execution** — a **fresh session** works from `research.md` alone (the handoff test: if a clean context can't build from the file, the file is inadequate). Change code until acceptance goes green, under three disciplines: *freeze* (no quietly editing the acceptance criteria), *scope-lock* (touching an out-of-scope file is a signal the research was incomplete), *deviation log* (every off-plan decision recorded in the one handoff file).
 - **Phase 3 · Two gates** — **Gate A** runs every acceptance criterion for real and pastes the output (living proof, not dry-run; human-only items are asked via a real prompt, not silently skipped). **Gate B** runs `verified-audit` over the final file scope so the change introduced no new problems.
 
-### `verified-audit` — audit where every finding is verified
-Produce an audit whose every finding has survived deterministic + adversarial verification, so the output can be trusted **without a human re-checking it** — trustworthy enough to run unattended (CI gate, scheduled triage, batch over many repos). Defaults to a **single strong agent + verification**, *not* multi-agent fan-out (see the evidence section in the skill).
+### [`verified-audit`](https://github.com/asd3358123/verified-audit) — audit where every finding is verified
+Produce an audit whose every finding has survived deterministic + adversarial verification, so the output can be trusted **without a human re-checking it** — trustworthy enough to run unattended (CI gate, scheduled triage, batch over many repos). Defaults to a **single strong agent + verification**, *not* multi-agent fan-out (evidence, including where the verify step falls short, is in [that repo](https://github.com/asd3358123/verified-audit)).
 
 ## How they fit together
 
@@ -24,7 +24,7 @@ Produce an audit whose every finding has survived deterministic + adversarial ve
 research-exec  Phase 3  Gate B  ──invokes──▶  verified-audit
 ```
 
-`research-exec` doesn't copy audit logic — its Gate B **invokes** `verified-audit`. That's why they ship together: one source of truth, no drift. You can also run `verified-audit` completely standalone.
+`research-exec` doesn't copy audit logic — its Gate B **invokes** `verified-audit`. This repo used to carry its own copy of that skill, and the two copies drifted apart; now there is only the one in the `verified-audit` repo. You can also run `verified-audit` completely standalone.
 
 ## Usage walkthrough
 
@@ -37,19 +37,21 @@ research-exec  Phase 3  Gate B  ──invokes──▶  verified-audit
 
 ## Install
 
-Claude Code loads skills from `~/.claude/skills/`. Copy both skill directories there:
+Claude Code loads skills from `~/.claude/skills/`. Copy both skills there:
 
 ```sh
-git clone <this-repo> research-exec-skills
-cp -R research-exec-skills/research-exec  ~/.claude/skills/
-cp -R research-exec-skills/verified-audit ~/.claude/skills/
+git clone https://github.com/asd3358123/research-exec-skills.git
+git clone https://github.com/asd3358123/verified-audit.git
+mkdir -p ~/.claude/skills/verified-audit
+cp -R research-exec-skills/research-exec ~/.claude/skills/
+cp verified-audit/skill/SKILL.md ~/.claude/skills/verified-audit/
 ```
 
 Then in Claude Code, trigger `research-exec` by saying "run the research flow" / "research first, then build" (or invoke `/research-exec`), and `verified-audit` by saying "verified audit" / "audit this for CI".
 
 ## Provenance & credits
 
-- `verified-audit` internalizes design layers (adapted, not copied) from `anthropics/defending-code-reference-harness` (exclusion rules, `--fp-rules` precedents, dedup-before-verify, rank-by-derived-exploitability) and `alibaba/open-code-review` (deterministic pipeline wrapping the LLM: line-bounds + content-anchoring, trust-boundary-first scoping). Full attribution is in the skill's Provenance section.
+- `verified-audit` internalizes design layers (adapted, not copied) from `anthropics/defending-code-reference-harness` (exclusion rules, `--fp-rules` precedents, dedup-before-verify, rank-by-derived-exploitability) and `alibaba/open-code-review` (deterministic pipeline wrapping the LLM: line-bounds + content-anchoring, trust-boundary-first scoping). Full attribution is in the Provenance section of [the skill](https://github.com/asd3358123/verified-audit/blob/main/skill/SKILL.md).
 - `research-exec`'s "align before starting" and "systematic debug loop" concepts are informed by the [mattpocock/skills](https://github.com/mattpocock/skills) methodology.
 
 ## License

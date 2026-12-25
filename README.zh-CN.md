@@ -2,9 +2,9 @@
 
 # research-exec-skills
 
-一套 [Claude Code](https://docs.claude.com/en/docs/claude-code) 双 skill 包，把「凭感觉改代码」变成 **计划 → 执行 → 验证** 的流程：计划是一份*冻结的交接文件*，出口处的每一条 finding 都经过*对抗式验证*。
+一套 [Claude Code](https://docs.claude.com/en/docs/claude-code) skill，把「凭感觉改代码」变成 **计划 → 执行 → 验证** 的流程：计划是一份*冻结的交接文件*，出口处的每一条 finding 都经过*对抗式验证*。
 
-两个 skill 设计为配合使用，但各自也能独立工作。
+一共两个 skill：`research-exec` 在本仓库；`verified-audit` 连同它的 benchmark 在[自己的仓库](https://github.com/asd3358123/verified-audit)。两者设计为配合使用，但各自也能独立工作。
 
 ## Skills
 
@@ -15,8 +15,8 @@
 - **Phase 2 · Execution** — **全新 session** 只凭 `research.md` 开工（这就是交接测试：干净的上下文如果凭这份文件做不下去，说明文件不合格）。改代码直到验收全绿，全程守三条纪律：*冻结*（不准悄悄改验收条件）、*范围锁*（动到清单外的文件 = 研究不完整的信号）、*偏离日志*（所有偏离计划的决策都记进唯一的交接文件）。
 - **Phase 3 · 双 gate** — **Gate A** 逐条真实执行每个验收条件并贴出实际输出（living proof，不是 dry-run；只有人能验的项会用真实提问交给你，不会被静默跳过）。**Gate B** 对最终文件范围跑 `verified-audit`，确认改动没有引入新问题。
 
-### `verified-audit` — 每条 finding 都经过验证的审计
-产出一份每条 finding 都通过「确定性 + 对抗式」双重验证的审计报告，**无需人工逐条复核**即可信任——足以无人值守运行（CI gate、定时 triage、批量扫多个仓库）。默认**单个强 agent + 验证**，*而不是*多 agent fan-out（证据见 skill 内的 evidence 章节）。
+### [`verified-audit`](https://github.com/asd3358123/verified-audit) — 每条 finding 都经过验证的审计
+产出一份每条 finding 都通过「确定性 + 对抗式」双重验证的审计报告，**无需人工逐条复核**即可信任——足以无人值守运行（CI gate、定时 triage、批量扫多个仓库）。默认**单个强 agent + 验证**，*而不是*多 agent fan-out（证据，包括验证这一步的不足，见[该仓库](https://github.com/asd3358123/verified-audit)）。
 
 ## 两者如何配合
 
@@ -24,7 +24,7 @@
 research-exec  Phase 3  Gate B  ──调用──▶  verified-audit
 ```
 
-`research-exec` 不复制审计逻辑——它的 Gate B **调用** `verified-audit`。这就是两者打包发布的原因：单一事实来源，零漂移。`verified-audit` 也完全可以单独使用。
+`research-exec` 不复制审计逻辑——它的 Gate B **调用** `verified-audit`。本仓库以前自带一份 `verified-audit`，后来两份内容分叉了；现在只保留 `verified-audit` 仓库里的那一份。`verified-audit` 也完全可以单独使用。
 
 ## 使用流程
 
@@ -37,19 +37,21 @@ research-exec  Phase 3  Gate B  ──调用──▶  verified-audit
 
 ## 安装
 
-Claude Code 从 `~/.claude/skills/` 加载 skill。把两个 skill 目录拷过去：
+Claude Code 从 `~/.claude/skills/` 加载 skill。把两个 skill 拷过去：
 
 ```sh
 git clone https://github.com/asd3358123/research-exec-skills.git
-cp -R research-exec-skills/research-exec  ~/.claude/skills/
-cp -R research-exec-skills/verified-audit ~/.claude/skills/
+git clone https://github.com/asd3358123/verified-audit.git
+mkdir -p ~/.claude/skills/verified-audit
+cp -R research-exec-skills/research-exec ~/.claude/skills/
+cp verified-audit/skill/SKILL.md ~/.claude/skills/verified-audit/
 ```
 
 然后在 Claude Code 里，说 “run the research flow” /「走 research 流程」（或直接 `/research-exec`）触发 `research-exec`；说 “verified audit” / “audit this for CI” 触发 `verified-audit`。
 
 ## 来源与致谢
 
-- `verified-audit` 内化（改编而非复制）了以下设计层：`anthropics/defending-code-reference-harness`（排除规则、`--fp-rules` 项目先例、验证前去重、按推导可利用性排序）与 `alibaba/open-code-review`（确定性管线包裹 LLM：行号边界 + 内容锚定、信任边界优先的 scoping）。完整出处见 skill 内 Provenance 章节。
+- `verified-audit` 内化（改编而非复制）了以下设计层：`anthropics/defending-code-reference-harness`（排除规则、`--fp-rules` 项目先例、验证前去重、按推导可利用性排序）与 `alibaba/open-code-review`（确定性管线包裹 LLM：行号边界 + 内容锚定、信任边界优先的 scoping）。完整出处见[该 skill](https://github.com/asd3358123/verified-audit/blob/main/skill/SKILL.md) 的 Provenance 章节。
 - `research-exec` 的「开工前对齐」与「系统化 debug 循环」理念受 [mattpocock/skills](https://github.com/mattpocock/skills) 方法论启发。
 
 ## 许可证

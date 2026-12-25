@@ -85,7 +85,7 @@ Implement per the plan, run the acceptance criteria, fix until all green. Three 
 The two gates verify different things and cannot substitute for each other:
 
 - **Gate A (Goal achieved)**: run every acceptance criterion **for real** and paste the actual output into your report message (research.md only gets its checkboxes ticked — the freeze covers the criteria's text; ticking isn't an edit). Living proof — not a dry-run, not "it should pass". For `[human]` items, "execution" means **asking the user on the spot via AskUserQuestion and getting their answer** — writing out review steps and then silently waiting is not a handoff, it's a stall. Completion criterion: every acceptance item has real execution output (`[human]` items = the user's explicit answer) matching expectations.
-- **Gate B (nothing new broken)**: run `/verified-audit` (the other skill in this pack), scope = the final file-scope list (including Phase 2 backfills), independent of git-diff semantics. Completion criterion: zero findings in scope, or the findings were put to the user via AskUserQuestion **and their decision received** — merely listing them is not adjudication.
+- **Gate B (nothing new broken)**: run `/verified-audit` (a separate skill: https://github.com/asd3358123/verified-audit), scope = the final file-scope list (including Phase 2 backfills), independent of git-diff semantics. Completion criterion: zero findings in scope, or the findings were put to the user via AskUserQuestion **and their decision received** — merely listing them is not adjudication.
 
 **Gate re-run rule**: if code changes after either gate (e.g. fixing a Gate B finding) → re-run the affected acceptance criteria and Gate B — neither gate's evidence may predate the last code change.
 
